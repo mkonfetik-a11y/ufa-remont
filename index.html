@@ -20,11 +20,11 @@
     --glass:rgba(16,18,24,.72);
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html{scroll-behavior:smooth;background:var(--bg)}
+  html{scroll-behavior:smooth;background:var(--bg);overflow-x:hidden;overflow-x:clip}
   body{
     font-family:'Manrope',system-ui,-apple-system,sans-serif;
     background:var(--bg);color:var(--text);line-height:1.55;
-    overflow-x:hidden;-webkit-font-smoothing:antialiased;
+    overflow-x:hidden;overflow-x:clip;-webkit-font-smoothing:antialiased;
   }
   a{color:inherit;text-decoration:none}
   button,input,select{font-family:inherit}
@@ -94,7 +94,8 @@
 
   /* ===== HERO ===== */
   .hero{position:relative;min-height:100vh;display:flex;align-items:center;padding:130px 0 80px;overflow:hidden}
-  .hero-bg{position:absolute;inset:0;z-index:0;overflow:hidden;will-change:transform}
+  /* Фон на 30% выше hero, чтобы параллакс не открывал пустоту сверху */
+  .hero-bg{position:absolute;inset:-15% 0;z-index:0;overflow:hidden;will-change:transform}
   .hero-bg img{width:100%;height:100%;object-fit:cover;transform:scale(1.06);animation:kenburns 22s ease-in-out infinite alternate;filter:brightness(.42) saturate(.9)}
   @keyframes kenburns{0%{transform:scale(1.04) translate(0,0)}100%{transform:scale(1.14) translate(-1.5%,-1.5%)}}
   .hero-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 20% 30%,rgba(16,185,129,.16),transparent 55%),linear-gradient(180deg,rgba(8,9,12,.55) 0%,rgba(8,9,12,.82) 70%,var(--bg) 100%)}
@@ -253,7 +254,7 @@
   .p-list{list-style:none;margin-bottom:24px;flex:1;display:flex;flex-direction:column;gap:10px;font-size:13.5px;color:#cbd1dc}
   .p-list li::before{content:"✦ ";color:var(--accent2)}
 
-  /* ===== PORTFOLIO (sticky aside + tabs) ===== */
+  /* ===== PORTFOLIO ===== */
   .port-layout{display:grid;gap:40px}
   @media(min-width:900px){
     .port-layout{grid-template-columns:3fr 9fr;gap:60px}
@@ -334,17 +335,20 @@
   .fb.tg::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(16,185,129,.6);animation:pulse 2s infinite}
   @keyframes pulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.35);opacity:0}}
 
-  /* ===== MOBILE BAR ===== */
   .mobile-bar{display:none}
 
-  /* ===== MODAL ===== */
-  .modal{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.78);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:18px}
-  .modal.on{display:flex}
-  .modal-card{background:#12151d;border:1px solid var(--line);border-radius:22px;max-width:560px;width:100%;overflow:hidden;position:relative;animation:pop .28s ease}
-  @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
-  .modal-card img{width:100%;height:240px;object-fit:cover}
+  /* ===== MODAL (dialog) ===== */
+  dialog.modal{
+    padding:0;border:1px solid var(--line);border-radius:22px;
+    background:#12151d;color:var(--text);
+    max-width:560px;width:calc(100% - 32px);max-height:90dvh;overflow:hidden;
+  }
+  dialog.modal::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(8px)}
+  .modal-img{width:100%;height:240px;object-fit:cover;display:block;background:#1b202c}
   .modal-body{padding:22px}
-  .modal-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:18px;cursor:pointer}
+  .modal-body h3{font-family:'Playfair Display',serif;font-size:24px;margin-bottom:8px;font-weight:700}
+  .modal-body p{color:var(--muted);font-size:14px;margin-bottom:16px}
+  .modal-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:18px;cursor:pointer;z-index:2}
 
   /* ===== RESPONSIVE ===== */
   @media(min-width:640px){
@@ -359,14 +363,19 @@
     .steps{grid-template-columns:repeat(5,1fr)}
     .cta-box{flex-direction:row;justify-content:space-between;align-items:center;padding:54px}
   }
-  /* На мобилке скрываем плавающие круги, показываем нижнюю панель */
+
+  /* ============================================================
+     МОБИЛЬНАЯ ОПТИМИЗАЦИЯ (≤767px)
+     Визуал сохраняем, но вырубаем самые тяжёлые GPU-эффекты.
+     ============================================================ */
   @media(max-width:767px){
     .float{display:none}
     .mobile-bar{
       display:grid;grid-template-columns:1fr 1fr;
       position:fixed;left:0;right:0;bottom:0;z-index:100;
-      background:rgba(16,18,24,.96);backdrop-filter:blur(14px);
+      background:rgba(16,18,24,.96);
       border-top:1px solid var(--line);
+      padding-bottom:env(safe-area-inset-bottom);
     }
     .mobile-bar a{
       padding:15px 8px;text-align:center;font-size:12.5px;font-weight:800;
@@ -375,7 +384,46 @@
     }
     .mobile-bar a:active{background:rgba(255,255,255,.06)}
     .mobile-bar a.accent{background:var(--accent);color:#04120d}
-    body{padding-bottom:52px}
+    body{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
+
+    /* 1. Шум-текстура — mix-blend-mode+fixed убивает fps */
+    body::before{display:none}
+
+    /* 2. Аврора-блобы — blur(80px) на 600×600 */
+    section::before{display:none}
+
+    /* 3. Бегущий луч */
+    .beam{display:none}
+
+    /* 4. Вращающееся кольцо + conic-gradient */
+    .spin-ring{display:none}
+
+    /* 5. Размытое свечение под калькулятором */
+    .calc-glow{display:none}
+
+    /* 6. CTA conic-gradient */
+    .cta-box::before{display:none}
+
+    /* 7. backdrop-filter = главный убийца fps на iOS Safari */
+    .calc{backdrop-filter:none;background:rgba(16,18,24,.94)}
+    header.scrolled{backdrop-filter:none;background:rgba(8,9,12,.96)}
+    .mobile-menu{backdrop-filter:none;background:rgba(8,9,12,.99)}
+    .btn-ghost{backdrop-filter:none}
+
+    /* 8. Ken Burns на огромной картинке — тяжёлая перерисовка */
+    .hero-bg img{animation:none;transform:scale(1.04)}
+
+    /* 9. Тяжёлые box-shadow на кнопках */
+    .btn,.btn:hover{box-shadow:none}
+
+    /* 10. Пульсация логотипа */
+    .logo i{animation:none;box-shadow:0 0 10px var(--accent)}
+
+    /* 11. Тише reveal — не 28px, а 12px */
+    .reveal{transform:translateY(12px)}
+
+    /* 12. Ускоряем переходы */
+    .reveal{transition:opacity .45s ease, transform .45s ease}
   }
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
@@ -614,7 +662,7 @@
   </div>
 </section>
 
-<!-- PORTFOLIO (sticky aside + tabs) -->
+<!-- PORTFOLIO -->
 <section id="portfolio">
   <div class="wrap">
     <div class="port-layout">
@@ -778,21 +826,19 @@
   <a href="https://t.me/mkonfetik" class="accent" target="_blank" rel="noopener">Telegram</a>
 </nav>
 
-<!-- MODAL -->
-<div class="modal" id="projectModal">
-  <div class="modal-card">
-    <button class="modal-close" id="modalClose">✕</button>
-    <img id="modalImg" src="" alt="Проект">
-    <div class="modal-body">
-      <h3 id="modalTitle" style="font-family:'Playfair Display',serif;font-size:24px;margin-bottom:8px"></h3>
-      <p id="modalDesc" style="color:var(--muted);font-size:14px;margin-bottom:16px"></p>
-      <a href="#calc" class="btn" id="modalCta" onclick="document.getElementById('projectModal').classList.remove('on')">Хочу такой проект</a>
-    </div>
+<!-- MODAL (dialog) -->
+<dialog class="modal" id="projectModal" aria-labelledby="modalTitle">
+  <button class="modal-close" id="modalClose" aria-label="Закрыть">✕</button>
+  <img class="modal-img" id="modalImg" src="" alt="">
+  <div class="modal-body">
+    <h3 id="modalTitle"></h3>
+    <p id="modalDesc"></p>
+    <a href="#calc" class="btn" id="modalCta">Хочу такой проект</a>
   </div>
-</div>
+</dialog>
 
 <script>
-/* 1. PROGRESS + HEADER (hide on scroll down, show on scroll up) */
+/* ============ 1. PROGRESS + HEADER ============ */
 const progress = document.getElementById('progress');
 const header   = document.getElementById('header');
 const burger   = document.getElementById('burger');
@@ -807,7 +853,6 @@ window.addEventListener('scroll', () => {
   progress.style.width = (sc * 100) + '%';
   header.classList.toggle('scrolled', y > 30);
 
-  // Скрываем при скролле вниз, показываем при скролле вверх
   if (!menuOpen) {
     if (y > lastScrollY && y > 300) header.classList.add('hide');
     else header.classList.remove('hide');
@@ -820,7 +865,7 @@ window.addEventListener('scroll', () => {
   if (window.innerWidth > 1100) navPhone.style.display = y > 220 ? 'inline-flex' : 'none';
 }, { passive: true });
 
-/* 2. MOBILE MENU */
+/* ============ 2. MOBILE MENU ============ */
 burger.addEventListener('click', () => {
   menuOpen = !menuOpen;
   burger.classList.toggle('open');
@@ -833,7 +878,7 @@ mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => 
   mobileMenu.classList.remove('open');
 }));
 
-/* 3. REVEAL */
+/* ============ 3. REVEAL ============ */
 const io = new IntersectionObserver(entries => {
   entries.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
@@ -841,7 +886,7 @@ const io = new IntersectionObserver(entries => {
 }, { threshold: 0.12 });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-/* 4. COUNTERS */
+/* ============ 4. COUNTERS ============ */
 const counters = document.querySelectorAll('[data-count]');
 const cio = new IntersectionObserver(entries => {
   entries.forEach(e => {
@@ -865,7 +910,7 @@ const cio = new IntersectionObserver(entries => {
 }, { threshold: 0.5 });
 counters.forEach(c => cio.observe(c));
 
-/* 5. SPLIT-TEXT */
+/* ============ 5. SPLIT-TEXT ============ */
 (function initSplit() {
   const title = document.getElementById('heroTitle');
   if (!title) return;
@@ -889,19 +934,25 @@ counters.forEach(c => cio.observe(c));
   setTimeout(() => title.classList.add('split-in'), 120);
 })();
 
-/* 6. HERO PARTICLES */
+/* ============ 6. PARTICLES с паузой ============ */
 (function initParticles() {
   const canvas = document.getElementById('heroCanvas');
   if (!canvas) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
   const ctx = canvas.getContext('2d');
   let W, H, particles = [], mouse = { x: -9999, y: -9999 };
+  let particleRaf = null;
+  let heroVisible = true;
   const isMobile = window.innerWidth < 768;
-  const COUNT = isMobile ? 32 : 70;
+  const COUNT = isMobile ? 28 : 70;
   const MAX_DIST = 130;
+
   function resize() {
     const rect = canvas.getBoundingClientRect();
-    W = canvas.width = rect.width * Math.min(window.devicePixelRatio, 2);
-    H = canvas.height = rect.height * Math.min(window.devicePixelRatio, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.width = rect.width * dpr;
+    H = canvas.height = rect.height * dpr;
     canvas.style.width = rect.width + 'px';
     canvas.style.height = rect.height + 'px';
   }
@@ -911,11 +962,12 @@ counters.forEach(c => cio.observe(c));
       particles.push({
         x: Math.random() * W, y: Math.random() * H,
         vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
-        r: Math.random() * 1.6 + 0.6
+        r: (Math.random() * 1.6 + 0.6) * Math.min(window.devicePixelRatio || 1, 2)
       });
     }
   }
   function step() {
+    if (!heroVisible || document.hidden) { particleRaf = null; return; }
     ctx.clearRect(0, 0, W, H);
     for (const p of particles) {
       p.x += p.vx; p.y += p.vy;
@@ -923,23 +975,24 @@ counters.forEach(c => cio.observe(c));
       if (p.y < 0 || p.y > H) p.vy *= -1;
       const dx = p.x - mouse.x, dy = p.y - mouse.y;
       const d = Math.sqrt(dx * dx + dy * dy);
-      if (d < 140) {
-        const f = (140 - d) / 140;
+      if (d < 140 * (window.devicePixelRatio || 1)) {
+        const f = (140 * (window.devicePixelRatio || 1) - d) / 140;
         p.x += dx / d * f * 1.4;
         p.y += dy / d * f * 1.4;
       }
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r * Math.min(window.devicePixelRatio, 2), 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(52, 211, 153, 0.7)';
       ctx.fill();
     }
+    const maxDist = MAX_DIST * Math.min(window.devicePixelRatio || 1, 2);
     for (let i = 0; i < particles.length; i++) {
       for (let j = i + 1; j < particles.length; j++) {
         const a = particles[i], b = particles[j];
         const dx = a.x - b.x, dy = a.y - b.y;
-        const d = Math.sqrt(dx * dx + dy * dy) * 0.5;
-        if (d < MAX_DIST) {
-          const alpha = (1 - d / MAX_DIST) * 0.35;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d < maxDist) {
+          const alpha = (1 - d / maxDist) * 0.35;
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
@@ -949,41 +1002,74 @@ counters.forEach(c => cio.observe(c));
         }
       }
     }
-    requestAnimationFrame(step);
+    particleRaf = requestAnimationFrame(step);
   }
+  function start() {
+    if (!particleRaf && heroVisible && !document.hidden) {
+      particleRaf = requestAnimationFrame(step);
+    }
+  }
+  function stop() {
+    if (particleRaf) { cancelAnimationFrame(particleRaf); particleRaf = null; }
+  }
+
   canvas.parentElement.addEventListener('pointermove', e => {
     const rect = canvas.getBoundingClientRect();
-    mouse.x = (e.clientX - rect.left) * Math.min(window.devicePixelRatio, 2);
-    mouse.y = (e.clientY - rect.top) * Math.min(window.devicePixelRatio, 2);
-  });
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    mouse.x = (e.clientX - rect.left) * dpr;
+    mouse.y = (e.clientY - rect.top) * dpr;
+  }, { passive: true });
   canvas.parentElement.addEventListener('pointerleave', () => { mouse.x = -9999; mouse.y = -9999; });
-  window.addEventListener('resize', () => { resize(); init(); });
-  resize(); init(); step();
+
+  const heroEl = document.querySelector('.hero');
+  if ('IntersectionObserver' in window && heroEl) {
+    new IntersectionObserver(entries => {
+      heroVisible = entries[0].isIntersecting;
+      if (heroVisible) start(); else stop();
+    }, { threshold: 0 }).observe(heroEl);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop(); else start();
+  });
+
+  window.addEventListener('resize', () => { resize(); init(); }, { passive: true });
+  resize(); init(); start();
 })();
 
-/* 7. CUSTOM CURSOR */
+/* ============ 7. CURSOR — только при движении ============ */
 (function initCursor() {
   const dot = document.getElementById('cursorDot');
   const ring = document.getElementById('cursorRing');
   if (!dot || !ring) return;
   if (!window.matchMedia('(pointer:fine)').matches) return;
+
   let mx = 0, my = 0, dx = 0, dy = 0, rx = 0, ry = 0;
-  document.addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; });
+  let raf = null;
+
   function loop() {
-    dx += (mx - dx) * 0.35; dy += (my - dy) * 0.35;
-    rx += (mx - rx) * 0.14; ry += (my - ry) * 0.14;
+    dx += (mx - dx) * 0.35;
+    dy += (my - dy) * 0.35;
+    rx += (mx - rx) * 0.14;
+    ry += (my - ry) * 0.14;
     dot.style.transform = `translate(${dx}px, ${dy}px) translate(-50%, -50%)`;
     ring.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`;
-    requestAnimationFrame(loop);
+    const dist = Math.abs(mx - dx) + Math.abs(my - dy) + Math.abs(mx - rx) + Math.abs(my - ry);
+    if (dist < 0.5) { raf = null; return; }
+    raf = requestAnimationFrame(loop);
   }
-  loop();
-  document.querySelectorAll('a, button, .port, .p-card, .b-card, .step, input, .filter, .tab, .faq-q').forEach(el => {
+
+  document.addEventListener('pointermove', e => {
+    mx = e.clientX; my = e.clientY;
+    if (!raf) raf = requestAnimationFrame(loop);
+  }, { passive: true });
+
+  document.querySelectorAll('a, button, .port, .p-card, .b-card, .step, input, .tab, .faq-q').forEach(el => {
     el.addEventListener('pointerenter', () => ring.classList.add('hover'));
     el.addEventListener('pointerleave', () => ring.classList.remove('hover'));
   });
 })();
 
-/* 8. TILT */
+/* ============ 8. TILT (только desktop) ============ */
 (function initTilt() {
   if (!window.matchMedia('(hover: hover)').matches) return;
   document.querySelectorAll('.tilt').forEach(card => {
@@ -1003,7 +1089,7 @@ counters.forEach(c => cio.observe(c));
   });
 })();
 
-/* 9. MAGNETIC */
+/* ============ 9. MAGNETIC (только desktop) ============ */
 (function initMagnetic() {
   if (!window.matchMedia('(hover: hover)').matches) return;
   document.querySelectorAll('.magnetic').forEach(btn => {
@@ -1019,16 +1105,22 @@ counters.forEach(c => cio.observe(c));
   });
 })();
 
-/* 10. HERO PARALLAX */
+/* ============ 10. HERO PARALLAX — исправлено ============ */
 (function initParallax() {
   const bg = document.getElementById('heroBg');
-  if (!bg) return;
+  const heroEl = document.querySelector('.hero');
+  if (!bg || !heroEl) return;
   let ticking = false;
   window.addEventListener('scroll', () => {
     if (!ticking) {
       requestAnimationFrame(() => {
         const y = window.scrollY;
-        if (y < window.innerHeight) bg.style.transform = `translateY(${y * 0.35}px)`;
+        // Ограничиваем сдвиг — фон на 15% выше hero, сдвиг максимум 14%
+        const maxShift = heroEl.offsetHeight * 0.14;
+        const shift = Math.min(y * 0.15, maxShift);
+        if (y < window.innerHeight * 1.5) {
+          bg.style.transform = `translateY(${shift}px)`;
+        }
         ticking = false;
       });
       ticking = true;
@@ -1036,7 +1128,7 @@ counters.forEach(c => cio.observe(c));
   }, { passive: true });
 })();
 
-/* 11. CALCULATOR */
+/* ============ 11. CALCULATOR ============ */
 const area     = document.getElementById('area');
 const areaVal  = document.getElementById('areaVal');
 const priceOut = document.getElementById('priceOut');
@@ -1058,7 +1150,7 @@ area.addEventListener('input', () => {
 form.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', calcPrice));
 calcPrice();
 
-/* 12. BEFORE/AFTER + KEYBOARD */
+/* ============ 12. BEFORE/AFTER ============ */
 const baBox    = document.getElementById('baBox');
 const baAfter  = document.getElementById('baAfter');
 const baLine   = document.getElementById('baLine');
@@ -1091,7 +1183,7 @@ baBox.addEventListener('keydown', e => {
 });
 setBAPos(50);
 
-/* 13. PORTFOLIO FILTER (tabs) */
+/* ============ 13. PORTFOLIO FILTER ============ */
 document.querySelectorAll('.tab').forEach(t => {
   t.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(x => {
@@ -1108,20 +1200,20 @@ document.querySelectorAll('.tab').forEach(t => {
   });
 });
 
-/* 14. PORTFOLIO MODAL */
+/* ============ 14. PORTFOLIO MODAL (dialog) ============ */
 const modal = document.getElementById('projectModal');
 document.querySelectorAll('#portGrid .port').forEach(p => {
   p.addEventListener('click', () => {
     document.getElementById('modalImg').src = p.dataset.img;
     document.getElementById('modalTitle').textContent = p.dataset.title;
     document.getElementById('modalDesc').textContent = p.dataset.desc;
-    modal.classList.add('on');
+    modal.showModal();
   });
 });
-document.getElementById('modalClose').addEventListener('click', () => modal.classList.remove('on'));
-modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('on'); });
+document.getElementById('modalClose').addEventListener('click', () => modal.close());
+modal.addEventListener('click', e => { if (e.target === modal) modal.close(); });
 
-/* 15. FAQ */
+/* ============ 15. FAQ ============ */
 document.querySelectorAll('.faq-q').forEach(q => {
   q.addEventListener('click', () => {
     const item = q.parentElement;
@@ -1131,7 +1223,7 @@ document.querySelectorAll('.faq-q').forEach(q => {
   });
 });
 
-/* 16. FORM SUBMIT */
+/* ============ 16. FORM SUBMIT ============ */
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const phone = document.getElementById('phone').value.trim();
